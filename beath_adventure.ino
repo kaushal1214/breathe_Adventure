@@ -1,22 +1,15 @@
-/*  Rui Santos & Sara Santos - Random Nerd Tutorials
-    THIS EXAMPLE WAS TESTED WITH THE FOLLOWING HARDWARE:
-    1) ESP32-2432S028R 2.8 inch 240×320 also known as the Cheap Yellow Display (CYD): https://makeradvisor.com/tools/cyd-cheap-yellow-display-esp32-2432s028r/
-      SET UP INSTRUCTIONS: https://RandomNerdTutorials.com/cyd-lvgl/
-    2) REGULAR ESP32 Dev Board + 2.8 inch 240x320 TFT Display: https://makeradvisor.com/tools/2-8-inch-ili9341-tft-240x320/ and https://makeradvisor.com/tools/esp32-dev-board-wi-fi-bluetooth/
-      SET UP INSTRUCTIONS: https://RandomNerdTutorials.com/esp32-tft-lvgl/
-    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files.
-    The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+/*-------------------------------------------------------------------------------
+Project: Breathing Adventure - to train and track the breathing strength progress
+Subject: PDB System Integration 2026/27
+Author:  Kishore K
+Date: Nov 30 2026
 */
-
-/*  Install the "lvgl" library version 9.2 by kisvegabor to interface with the TFT Display - https://lvgl.io/
-    *** IMPORTANT: lv_conf.h available on the internet will probably NOT work with the examples available at Random Nerd Tutorials ***
-    *** YOU MUST USE THE lv_conf.h FILE PROVIDED IN THE LINK BELOW IN ORDER TO USE THE EXAMPLES FROM RANDOM NERD TUTORIALS ***
-    FULL INSTRUCTIONS AVAILABLE ON HOW CONFIGURE THE LIBRARY: https://RandomNerdTutorials.com/cyd-lvgl/ or https://RandomNerdTutorials.com/esp32-tft-lvgl/   */
 #include <lvgl.h>
 #include "storage.h"
 #include <SD.h>
 #include <SPI.h>
 #include "ui.h"
+
 // SD Reader pins (default VSPI pins)
 #define SD_MISO  19
 #define SD_MOSI  23
@@ -43,6 +36,9 @@ SPIClass Sd_spi = SPIClass(VSPI);
 #define XPT2046_CLK 25   // T_CLK
 #define XPT2046_CS 33    // T_CS
 
+/*
+Touch Screen and SD Card both uses VSPI bus, so creating a Software SPI for touchscreen to avoid conflicts
+*/
 SoftSPI *tsSoftSpi;
 XPT2046_TouchscreenSOFTSPI touchscreen(XPT2046_CS, XPT2046_IRQ);
 
@@ -128,7 +124,6 @@ void touchscreen_read(lv_indev_t * indev, lv_indev_data_t * data) {
   // Checks if Touchscreen was touched, and prints X, Y and Pressure (Z)
   if(touchscreen.tirqTouched() && touchscreen.touched(tsSoftSpi)) {
 
-    
     // Get Touchscreen points
     TS_Point p = touchscreen.getPoint(tsSoftSpi);
     // Calibrate Touchscreen points with map function to the correct width and height
@@ -154,20 +149,6 @@ void touchscreen_read(lv_indev_t * indev, lv_indev_data_t * data) {
   else {
     data->state = LV_INDEV_STATE_RELEASED;
   }
-}
-
-static void event_cb(lv_event_t * e)
-{
-    LV_UNUSED(e);
-    Serial.println("Button clicked");
-}
-
-void create_GUI(){
-  lv_obj_t * scr = lv_screen_active();
-    lv_obj_t * button = lv_button_create(scr);
-    lv_obj_add_event_cb(button, event_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_t * btn_label = lv_label_create(button);
-    lv_label_set_text(btn_label, "Click me");
 }
 
 
@@ -213,7 +194,6 @@ void setup() {
   lvgl_sd_fs_init();
 
   Serial.println("Filesystem registered");
-  test_sd_lvgl_create_file();
 
   ui_init();
 }

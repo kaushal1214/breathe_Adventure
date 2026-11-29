@@ -54,10 +54,10 @@ void create_navbar(lv_obj_t *parent)
     lv_obj_set_style_radius(nav, 0, 0);
 
     lv_obj_t *btn1 = lv_btn_create(nav);
-    lv_obj_align(btn1, LV_ALIGN_LEFT_MID, 20, 0);
+    lv_obj_align(btn1, LV_ALIGN_LEFT_MID, 5, 0);
 
     lv_obj_t *label1 = lv_label_create(btn1);
-    lv_label_set_text(label1, "Home");
+    lv_label_set_text(label1, LV_SYMBOL_HOME " Home");
     lv_obj_center(label1);
 
     lv_obj_add_event_cb(
@@ -70,7 +70,7 @@ void create_navbar(lv_obj_t *parent)
     lv_obj_align(btn2, LV_ALIGN_CENTER, 0, 0);
 
     lv_obj_t *label2 = lv_label_create(btn2);
-    lv_label_set_text(label2, "Games");
+    lv_label_set_text(label2, LV_SYMBOL_PLAY " Games");
     lv_obj_center(label2);
 
     lv_obj_add_event_cb(
@@ -80,10 +80,10 @@ void create_navbar(lv_obj_t *parent)
         (void*)1);
 
     lv_obj_t *btn3 = lv_btn_create(nav);
-    lv_obj_align(btn3, LV_ALIGN_RIGHT_MID, -20, 0);
+    lv_obj_align(btn3, LV_ALIGN_RIGHT_MID, -5, 0);
 
     lv_obj_t *label3 = lv_label_create(btn3);
-    lv_label_set_text(label3, "Setup");
+    lv_label_set_text(label3, LV_SYMBOL_SETTINGS " Setup");
     lv_obj_center(label3);
 
     lv_obj_add_event_cb(
