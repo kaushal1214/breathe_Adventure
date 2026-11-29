@@ -9,6 +9,7 @@ Date: Nov 30 2026
 #include <SD.h>
 #include <SPI.h>
 #include "ui.h"
+#include <game_screen.h>
 
 // SD Reader pins (default VSPI pins)
 #define SD_MISO  19
@@ -151,6 +152,10 @@ void touchscreen_read(lv_indev_t * indev, lv_indev_data_t * data) {
   }
 }
 
+uint16_t score =0;
+int time_delay = 0;
+int sec_left = 120;
+float pressure = 0.0;
 
 void setup() {
 
@@ -201,7 +206,26 @@ void setup() {
 
 
 void loop() {
+
+  
   lv_task_handler();  // let the GUI do its work
+
+  if(time_delay>1000){
+    time_delay = 0;
+    // update_score(score++);
+    update_timer(sec_left--);
+    pressure += 0.1;
+    update_pressure(pressure);
+  }
+
+  // Temp soltion
+  if(sec_left == 0){
+    sec_left = 120;
+    pressure = 0.0;
+    endGameNow();
+  }
+  time_delay += 5;
+
   lv_tick_inc(5);     // tell LVGL how much time has passed
   delay(5);           // let this time pass
 }

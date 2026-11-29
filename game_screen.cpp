@@ -1,5 +1,12 @@
 #include <ui.h>
+#include "database.h"
 
+lv_obj_t *timer_label;
+lv_obj_t *score_label;
+lv_obj_t *pressure_bar;
+lv_obj_t *pressure_label;
+
+GameSession latestSession = {0};
 
 void create_games_screen(){
   games_screen = lv_obj_create(NULL);
@@ -74,7 +81,7 @@ void create_games_screen(){
      * SCORE
      */
 
-    lv_obj_t *score_label =
+    score_label =
         lv_label_create(games_screen);
 
     lv_label_set_text(
@@ -96,7 +103,7 @@ void create_games_screen(){
      * TIMER
      */
 
-    lv_obj_t *timer_label =
+    timer_label =
         lv_label_create(games_screen);
 
     lv_label_set_text(
@@ -140,7 +147,7 @@ void create_games_screen(){
      * PRESSURE BAR
      */
 
-    lv_obj_t *pressure_bar =
+    pressure_bar =
         lv_bar_create(games_screen);
 
     lv_obj_set_size(
@@ -168,7 +175,7 @@ void create_games_screen(){
      * PRESSURE VALUE
      */
 
-    lv_obj_t *pressure_label =
+    pressure_label =
         lv_label_create(games_screen);
 
     lv_label_set_text(
@@ -182,3 +189,44 @@ void create_games_screen(){
         -8);
 
 }
+
+void update_score(uint16_t score)
+{
+    lv_label_set_text_fmt(
+        score_label,
+        LV_SYMBOL_OK " %04d",
+        score);
+    
+    latestSession.score = score;
+}
+
+void update_timer(uint32_t sec_left)
+{
+    lv_label_set_text_fmt(
+        timer_label,
+        "%02d:%02d",
+        sec_left / 60,
+        sec_left % 60);
+    
+    latestSession.gameTime = 120 - sec_left;
+}
+
+void update_pressure(float pressure)
+{
+    lv_bar_set_value(
+        pressure_bar,
+        (int)pressure,
+        LV_ANIM_ON);
+
+    lv_label_set_text_fmt(
+        pressure_label,
+        "%.1f kPa",
+        pressure);
+    
+    latestSession.avgPressure = pressure;
+}
+
+void endGameNow() {
+    saveGameSession(latestSession);
+}
+
