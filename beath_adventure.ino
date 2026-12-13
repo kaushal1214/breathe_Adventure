@@ -63,63 +63,6 @@ void log_print(lv_log_level_t level, const char * buf) {
 #include <Arduino.h>
 #include <lvgl.h>
 
-void test_sd_lvgl_create_file()
-{
-    Serial.println("\n=== CREATE FILE TEST ===");
-
-    lv_fs_file_t file;
-
-    lv_fs_res_t res = lv_fs_open(
-        &file,
-        "S:/newfile.txt",
-        LV_FS_MODE_WR
-    );
-
-    if(res != LV_FS_RES_OK)
-    {
-        Serial.printf("Create failed! Error=%d\n", res);
-        return;
-    }
-
-    const char *msg = "This file was created by LVGL\r\n";
-
-    uint32_t bw = 0;
-
-    res = lv_fs_write(
-        &file,
-        msg,
-        strlen(msg),
-        &bw
-    );
-
-    if(res != LV_FS_RES_OK)
-    {
-        Serial.printf("Write failed! Error=%d\n", res);
-        lv_fs_close(&file);
-        return;
-    }
-
-    lv_fs_close(&file);
-
-    Serial.printf("Created file and wrote %lu bytes\n", bw);
-}
-
-void test_append_existing()
-{
-    File f = SD.open("/test2.txt", FILE_WRITE);
-
-    if(!f)
-    {
-        Serial.println("Cannot open existing file for write");
-        return;
-    }
-
-    f.println("APPEND TEST");
-
-    Serial.println("Write succeeded");
-
-    f.close();
-}
 // Get the Touchscreen data
 void touchscreen_read(lv_indev_t * indev, lv_indev_data_t * data) {
   // Checks if Touchscreen was touched, and prints X, Y and Pressure (Z)
@@ -151,11 +94,6 @@ void touchscreen_read(lv_indev_t * indev, lv_indev_data_t * data) {
     data->state = LV_INDEV_STATE_RELEASED;
   }
 }
-
-uint16_t score =0;
-int time_delay = 0;
-int sec_left = 120;
-float pressure = 0.0;
 
 void setup() {
 
@@ -206,26 +144,8 @@ void setup() {
 
 
 void loop() {
-
   
   lv_task_handler();  // let the GUI do its work
-
-  if(time_delay>1000){
-    time_delay = 0;
-    // update_score(score++);
-    update_timer(sec_left--);
-    pressure += 0.1;
-    update_pressure(pressure);
-  }
-
-  // Temp soltion
-  if(sec_left == 0){
-    sec_left = 120;
-    pressure = 0.0;
-    endGameNow();
-  }
-  time_delay += 5;
-
   lv_tick_inc(5);     // tell LVGL how much time has passed
   delay(5);           // let this time pass
 }

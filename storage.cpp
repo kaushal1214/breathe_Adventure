@@ -4,7 +4,7 @@
 #include <SD.h>
 #include <SPI.h>
 #define LV_FS_LETTER 'S'
-#define XPT2046_CS 25
+#define XPT2046_CS 25 
 
 static void * fs_open(lv_fs_drv_t * drv,
                       const char * path,

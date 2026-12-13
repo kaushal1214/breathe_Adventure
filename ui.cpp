@@ -27,7 +27,7 @@ static void nav_event_cb(lv_event_t *e)
         case 1:
             lv_scr_load_anim(
                 games_screen,
-                LV_SCR_LOAD_ANIM_MOVE_LEFT,
+                LV_SCR_LOAD_ANIM_FADE_ON,
                 200,
                 0,
                 false);
