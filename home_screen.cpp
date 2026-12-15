@@ -3,6 +3,15 @@
 
 #define CONTAINER_Y 75
 
+static void play_event_cb(lv_event_t *e) {
+   lv_scr_load_anim(
+                games_screen,
+                LV_SCR_LOAD_ANIM_OVER_LEFT,
+                100,
+                0,
+                false);
+}
+
 void create_home_screen(){
 
   static lv_style_t style_framed;
@@ -39,7 +48,7 @@ void create_home_screen(){
 
     lv_obj_t * label_msg = lv_label_create(home_screen);
     lv_obj_align(label_msg, LV_ALIGN_TOP_LEFT, 33, 35);
-    lv_obj_set_style_text_font(label_msg, LV_FONT_DEFAULT_MONTSERRAT_8, LV_PART_MAIN);
+    lv_obj_set_style_text_font(label_msg, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(label_msg, "Stronger Breaths, Brighter Days!");
 
     // Create panel for Today's target
@@ -50,12 +59,12 @@ void create_home_screen(){
     lv_obj_add_style(todayGoal_C, &style_framed, 0);
 
     lv_obj_t * todayGoal_label = lv_label_create(todayGoal_C);
-    lv_obj_align(todayGoal_label, LV_ALIGN_TOP_LEFT, 0,-10);
-    lv_obj_set_style_text_font(todayGoal_label, LV_FONT_DEFAULT_MONTSERRAT_8, LV_PART_MAIN);
+    lv_obj_align(todayGoal_label, LV_ALIGN_TOP_MID, 0,-10);
+    lv_obj_set_style_text_font(todayGoal_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(todayGoal_label, LV_SYMBOL_BELL " Today`s Goal");
 
     lv_obj_t * arc_1 = lv_arc_create(todayGoal_C);
-    lv_obj_align(arc_1, LV_ALIGN_LEFT_MID, -6,5);
+    lv_obj_align(arc_1, LV_ALIGN_LEFT_MID, -6,10);
     // Set background arc width
     lv_obj_set_style_arc_color(arc_1, lv_color_hex(0x04431B), LV_PART_MAIN);
     lv_obj_set_style_arc_width(arc_1, 10, LV_PART_MAIN);
@@ -71,9 +80,10 @@ void create_home_screen(){
     lv_label_set_text(label_4, "80%");
 
     lv_obj_t * time_label = lv_label_create(todayGoal_C);
-    lv_obj_align(time_label, LV_ALIGN_RIGHT_MID,2,0);
-    lv_obj_set_style_text_font(time_label, LV_FONT_DEFAULT_MONTSERRAT_8, LV_PART_MAIN);
-    lv_label_set_text(time_label, "8/10 Min");
+    lv_obj_align(time_label, LV_ALIGN_RIGHT_MID,0,0);
+    lv_obj_set_style_text_font(time_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
+    lv_obj_set_style_text_align(time_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_text(time_label, "8 / 10 \nMin");
 
 
       // 1. Write fxn to get time spent on all sessions for today (assume for all sessoions)
@@ -84,8 +94,29 @@ void create_home_screen(){
     // Create panel for Last Session details
     lv_obj_t * lastSession_C = lv_obj_create(home_screen);
     lv_obj_set_size(lastSession_C, 110, 80);
+    lv_obj_set_scrollbar_mode(lastSession_C, LV_SCROLLBAR_MODE_OFF);
     lv_obj_align(lastSession_C, LV_ALIGN_CENTER, 15, CONTAINER_Y);
     lv_obj_add_style(lastSession_C, &style_framed, 0);
+
+    lv_obj_t * lastSession_label = lv_label_create(lastSession_C);
+    lv_obj_align(lastSession_label, LV_ALIGN_TOP_MID, 0,-10);
+    lv_obj_set_style_text_font(lastSession_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
+    lv_label_set_text(lastSession_label, LV_SYMBOL_LIST " Last Session");
+
+    lv_obj_t * lastSession_time_label = lv_label_create(lastSession_C);
+    lv_obj_align(lastSession_time_label, LV_ALIGN_LEFT_MID, -6,-10);
+    lv_obj_set_style_text_font(lastSession_time_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
+    lv_label_set_text(lastSession_time_label, LV_SYMBOL_OK " 6 Minutes");
+
+    lv_obj_t * lastSession_p_label = lv_label_create(lastSession_C);
+    lv_obj_align(lastSession_p_label, LV_ALIGN_LEFT_MID, -6,0);
+    lv_obj_set_style_text_font(lastSession_p_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
+    lv_label_set_text(lastSession_p_label, LV_SYMBOL_OK " Avg. P: 2.8 kPa");
+
+    lv_obj_t * lastSession_score_label = lv_label_create(lastSession_C);
+    lv_obj_align(lastSession_score_label, LV_ALIGN_LEFT_MID, -6,10);
+    lv_obj_set_style_text_font(lastSession_score_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
+    lv_label_set_text(lastSession_score_label, LV_SYMBOL_OK " Best Score: 845");
       // 1. Write fxn to get lastest session JSON object
       // 2. add values to date, total time spent, avg pressure, best score 
 
@@ -93,11 +124,17 @@ void create_home_screen(){
      lv_obj_t * bPlay = lv_button_create(home_screen);
     lv_obj_set_size(bPlay, 65, 70);
     lv_obj_set_style_bg_color(bPlay, lv_color_hex(0x27F271), 0);
+    lv_obj_add_event_cb(
+        bPlay,
+        play_event_cb,
+        LV_EVENT_CLICKED,
+        (void*)0);
     lv_obj_t * bLabel = lv_label_create(bPlay);
     lv_obj_align(bPlay, LV_ALIGN_RIGHT_MID, -15, CONTAINER_Y);
     lv_obj_set_align(bLabel, LV_ALIGN_CENTER);
     lv_obj_set_style_text_align(bLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(bLabel, LV_SYMBOL_PLAY " \nPLAY");
+
 
     // Battery Label
     lv_obj_t * label_battery = lv_label_create(home_screen);
@@ -118,3 +155,5 @@ void create_home_screen(){
     // Put HSHL LOGO at the bottom with copywright at symbol  
 
 }
+
+
