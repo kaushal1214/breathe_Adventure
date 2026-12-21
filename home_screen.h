@@ -6,4 +6,6 @@
 
 void create_home_screen();
 
+void update_lastSessionDetails();
+
 #endif

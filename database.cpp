@@ -170,3 +170,295 @@ uint32_t getNextSessionID()
 
     return lastSession["sessionID"].as<uint32_t>() + 1;
 }
+
+#define MAX_JSON_SIZE 65536
+
+// Returns true if a session was found.
+// Output is stored in latestSession.
+bool getLatestSession(GameSession &latestSession)
+{
+    lv_fs_file_t file;
+
+    // Open JSON file using LVGL 9 filesystem
+    lv_fs_res_t res = lv_fs_open(
+        &file,
+        GAME_SESSION_FILE,
+        LV_FS_MODE_RD
+    );
+
+    if (res != LV_FS_RES_OK)
+    {
+        Serial.println("Error opening JSON file");
+        return false;
+    }
+
+    // Move to end to determine file size
+    res = lv_fs_seek(
+        &file,
+        0,
+        LV_FS_SEEK_END
+    );
+
+    if (res != LV_FS_RES_OK)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    uint32_t fileSize = 0;
+
+    res = lv_fs_tell(
+        &file,
+        &fileSize
+    );
+
+    if (res != LV_FS_RES_OK ||
+        fileSize == 0 ||
+        fileSize > MAX_JSON_SIZE)
+    {
+        lv_fs_close(&file);
+        Serial.println("Invalid JSON file size");
+        return false;
+    }
+
+    // Return to beginning
+    res = lv_fs_seek(
+        &file,
+        0,
+        LV_FS_SEEK_SET
+    );
+
+    if (res != LV_FS_RES_OK)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    // Allocate memory for JSON data
+    char* jsonBuffer = (char*)malloc(fileSize + 1);
+
+    if (jsonBuffer == nullptr)
+    {
+        lv_fs_close(&file);
+        Serial.println("Memory allocation failed");
+        return false;
+    }
+
+    // Read complete file
+    uint32_t totalRead = 0;
+
+    while (totalRead < fileSize)
+    {
+        uint32_t bytesRead = 0;
+
+        res = lv_fs_read(
+            &file,
+            jsonBuffer + totalRead,
+            fileSize - totalRead,
+            &bytesRead
+        );
+
+        if (res != LV_FS_RES_OK || bytesRead == 0)
+        {
+            free(jsonBuffer);
+            lv_fs_close(&file);
+
+            Serial.println("JSON read failed");
+            return false;
+        }
+
+        totalRead += bytesRead;
+    }
+
+    jsonBuffer[totalRead] = '\0';
+
+    lv_fs_close(&file);
+
+    // Parse JSON using ArduinoJson 7
+    JsonDocument doc;
+
+    DeserializationError error =
+        deserializeJson(doc, jsonBuffer, totalRead);
+
+    free(jsonBuffer);
+
+    if (error)
+    {
+        Serial.printf(
+            "JSON Error: %s\n",
+            error.c_str()
+        );
+
+        return false;
+    }
+
+    // Get JSON array
+    JsonArray sessions = doc.as<JsonArray>();
+
+    if (sessions.isNull())
+    {
+        Serial.println("Invalid JSON array");
+        return false;
+    }
+
+    bool found = false;
+
+    // Find highest Session ID
+    for (JsonObject session : sessions)
+    {
+        JsonVariant idValue = session["sessionID"];
+        
+        // Reject negative, missing or invalid IDs
+        if (!idValue.is<uint32_t>())
+            continue;
+
+        uint32_t id = idValue.as<uint32_t>();
+
+        if (!found || id > latestSession.sessionID)
+        {
+            latestSession.sessionID = id;
+
+            latestSession.gameTime =
+                session["gameTime"] | 0U;
+
+            latestSession.score =
+                session["score"] | 0U;
+
+            latestSession.avgPressure =
+                session["avgPressure"] | 0.0f;
+
+            found = true;
+        }
+    }
+
+    return found;
+}
+
+bool getTotalGameTime(uint64_t &totalGameTime)
+{
+    totalGameTime = 0;
+
+    lv_fs_file_t file;
+
+    // Open JSON file using LVGL 9 filesystem
+    lv_fs_res_t res = lv_fs_open(
+        &file,
+        GAME_SESSION_FILE,
+        LV_FS_MODE_RD
+    );
+
+    if (res != LV_FS_RES_OK)
+    {
+        Serial.println("Failed to open JSON file");
+        return false;
+    }
+
+    // Get file size
+    res = lv_fs_seek(
+        &file,
+        0,
+        LV_FS_SEEK_END
+    );
+
+    uint32_t fileSize = 0;
+
+    if (res == LV_FS_RES_OK)
+        res = lv_fs_tell(&file, &fileSize);
+
+    if (res != LV_FS_RES_OK ||
+        fileSize == 0 ||
+        fileSize > MAX_JSON_SIZE)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    // Return to beginning
+    res = lv_fs_seek(
+        &file,
+        0,
+        LV_FS_SEEK_SET
+    );
+
+    if (res != LV_FS_RES_OK)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    // Allocate memory
+    char* jsonBuffer = (char*)malloc(fileSize + 1);
+
+    if (jsonBuffer == nullptr)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    // Read JSON file
+    uint32_t totalRead = 0;
+
+    while (totalRead < fileSize)
+    {
+        uint32_t bytesRead = 0;
+
+        res = lv_fs_read(
+            &file,
+            jsonBuffer + totalRead,
+            fileSize - totalRead,
+            &bytesRead
+        );
+
+        if (res != LV_FS_RES_OK || bytesRead == 0)
+        {
+            free(jsonBuffer);
+            lv_fs_close(&file);
+            return false;
+        }
+
+        totalRead += bytesRead;
+    }
+
+    jsonBuffer[totalRead] = '\0';
+
+    lv_fs_close(&file);
+
+    // Parse JSON using ArduinoJson 7
+    JsonDocument doc;
+
+    DeserializationError error =
+        deserializeJson(doc, jsonBuffer, totalRead);
+
+    free(jsonBuffer);
+
+    if (error)
+    {
+        Serial.printf(
+            "JSON Error: %s\n",
+            error.c_str()
+        );
+
+        return false;
+    }
+
+    JsonArray sessions = doc.as<JsonArray>();
+
+    if (sessions.isNull())
+    {
+        Serial.println("Invalid JSON array");
+        return false;
+    }
+
+    // Calculate total game time
+    for (JsonObject session : sessions)
+    {
+        JsonVariant timeValue = session["gameTime"];
+
+        if (!timeValue.is<uint32_t>())
+            continue;
+
+        totalGameTime += timeValue.as<uint32_t>();
+    }
+
+    return true;
+}

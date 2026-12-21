@@ -11,6 +11,9 @@ extern lv_obj_t *settings_screen;
 
 void ui_init();
 void create_navbar(lv_obj_t *parent);
+void createGameStartMenu();
+
+void updateSessionDetails();
 
 
 #endif

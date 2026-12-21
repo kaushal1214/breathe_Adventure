@@ -12,3 +12,9 @@ struct GameSession
 
 bool saveGameSession(const GameSession& session);
 uint32_t getNextSessionID();
+
+// To read the latest Session info: Used in App dashboard to update the 'Last Sessionn' container
+bool getLatestSession(GameSession &latestSession);
+
+// To read the Time spent in Sessions; return total seconds 
+bool getTotalGameTime(uint64_t &totalGameTime);

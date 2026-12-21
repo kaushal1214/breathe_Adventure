@@ -6,6 +6,7 @@
 #include <Arduino.h>
 
 #define Voffset 0.08436
+#define SENSOR_PIN 34
 
 // Pin connections:  
 //     [ Sensor ]          [ ESP32 ]

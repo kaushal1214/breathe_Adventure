@@ -1,10 +1,23 @@
 #include <home_screen.h>
+#include <database.h>
+
 #define ACCENT lv_color_hex(0x6366f1)
 
 #define CONTAINER_Y 75
+GameSession lastSession = {0};
+lv_obj_t * lastSession_C;
+lv_obj_t * lastSession_time_label;
+lv_obj_t * lastSession_p_label;
+lv_obj_t * lastSession_score_label;
+lv_obj_t * arc_1;
+lv_obj_t * label_4 ;
+lv_obj_t * time_label ;
+
+static lv_subject_t * game_timeLeft;
 
 static void play_event_cb(lv_event_t *e) {
-   lv_scr_load_anim(
+  createGameStartMenu();
+  lv_scr_load_anim(
                 games_screen,
                 LV_SCR_LOAD_ANIM_OVER_LEFT,
                 100,
@@ -52,6 +65,9 @@ void create_home_screen(){
     lv_label_set_text(label_msg, "Stronger Breaths, Brighter Days!");
 
     // Create panel for Today's target
+    uint64_t totalSeconds = 0;
+    bool foundTime = getTotalGameTime(totalSeconds);
+
     lv_obj_t * todayGoal_C = lv_obj_create(home_screen);
     lv_obj_set_size(todayGoal_C, 110, 80);
     lv_obj_set_scrollbar_mode(todayGoal_C, LV_SCROLLBAR_MODE_OFF);
@@ -63,36 +79,44 @@ void create_home_screen(){
     lv_obj_set_style_text_font(todayGoal_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(todayGoal_label, LV_SYMBOL_BELL " Today`s Goal");
 
-    lv_obj_t * arc_1 = lv_arc_create(todayGoal_C);
-    lv_obj_align(arc_1, LV_ALIGN_LEFT_MID, -6,10);
-    // Set background arc width
-    lv_obj_set_style_arc_color(arc_1, lv_color_hex(0x04431B), LV_PART_MAIN);
-    lv_obj_set_style_arc_width(arc_1, 10, LV_PART_MAIN);
+    if(foundTime) {
+      uint8_t practicedMin = totalSeconds/60;
 
-    // Set indicator arc width
-    lv_obj_set_style_arc_color(arc_1, lv_color_hex(0x27F271), LV_PART_INDICATOR);
-    lv_obj_set_style_arc_width(arc_1, 8, LV_PART_INDICATOR);
-    lv_obj_set_size(arc_1, 50, 50);
-    lv_arc_set_value(arc_1, 60);
-     lv_obj_t * label_4 = lv_label_create(arc_1);
-    lv_obj_set_align(label_4, LV_ALIGN_CENTER);
-    lv_obj_set_style_text_font(label_4, LV_FONT_DEFAULT_MONTSERRAT_8, LV_PART_MAIN);
-    lv_label_set_text(label_4, "80%");
+      arc_1 = lv_arc_create(todayGoal_C);
+      lv_obj_align(arc_1, LV_ALIGN_LEFT_MID, -6,10);
+      // Set background arc width
+      lv_obj_set_style_arc_color(arc_1, lv_color_hex(0x04431B), LV_PART_MAIN);
+      lv_obj_set_style_arc_width(arc_1, 10, LV_PART_MAIN);
 
-    lv_obj_t * time_label = lv_label_create(todayGoal_C);
-    lv_obj_align(time_label, LV_ALIGN_RIGHT_MID,0,0);
-    lv_obj_set_style_text_font(time_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
-    lv_obj_set_style_text_align(time_label, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_text(time_label, "8 / 10 \nMin");
+      uint8_t perAchieved = (practicedMin * 100) / 10;
+      // Set indicator arc width
+      lv_obj_set_style_arc_color(arc_1, lv_color_hex(0x27F271), LV_PART_INDICATOR);
+      lv_obj_set_style_arc_width(arc_1, 8, LV_PART_INDICATOR);
+      lv_obj_set_size(arc_1, 50, 50);
+      lv_arc_set_value(arc_1, perAchieved);
+      label_4 = lv_label_create(arc_1);
+      lv_obj_set_align(label_4, LV_ALIGN_CENTER);
+      lv_obj_set_style_text_font(label_4, LV_FONT_DEFAULT_MONTSERRAT_8, LV_PART_MAIN);
+      lv_label_set_text_fmt(label_4, "%2d %%",perAchieved);
 
+      time_label = lv_label_create(todayGoal_C);
+      lv_obj_align(time_label, LV_ALIGN_RIGHT_MID,0,0);
+      lv_obj_set_style_text_font(time_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
+      lv_obj_set_style_text_align(time_label, LV_TEXT_ALIGN_CENTER, 0);
+      lv_label_set_text_fmt(time_label, "%d / 10 \nMin",practicedMin);
+    } else {
+      time_label = lv_label_create(todayGoal_C);
+      lv_obj_align(time_label, LV_ALIGN_RIGHT_MID,0,0);
+      lv_obj_set_style_text_font(time_label, LV_FONT_DEFAULT_MONTSERRAT_14, LV_PART_MAIN);
+      lv_obj_set_style_text_align(time_label, LV_TEXT_ALIGN_CENTER, 0);
+      lv_label_set_text(time_label, "Click Play");
+    }
 
       // 1. Write fxn to get time spent on all sessions for today (assume for all sessoions)
-
+    
 
       // 2. Convert it in to minutes and show the gauge meter
-
-    // Create panel for Last Session details
-    lv_obj_t * lastSession_C = lv_obj_create(home_screen);
+    lastSession_C = lv_obj_create(home_screen);
     lv_obj_set_size(lastSession_C, 110, 80);
     lv_obj_set_scrollbar_mode(lastSession_C, LV_SCROLLBAR_MODE_OFF);
     lv_obj_align(lastSession_C, LV_ALIGN_CENTER, 15, CONTAINER_Y);
@@ -103,25 +127,32 @@ void create_home_screen(){
     lv_obj_set_style_text_font(lastSession_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(lastSession_label, LV_SYMBOL_LIST " Last Session");
 
-    lv_obj_t * lastSession_time_label = lv_label_create(lastSession_C);
-    lv_obj_align(lastSession_time_label, LV_ALIGN_LEFT_MID, -6,-10);
+    bool success = getLatestSession(lastSession);
+    if(success) {
+    lastSession_time_label = lv_label_create(lastSession_C);
+    lv_obj_align(lastSession_time_label, LV_ALIGN_LEFT_MID, -8,-15);
     lv_obj_set_style_text_font(lastSession_time_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
-    lv_label_set_text(lastSession_time_label, LV_SYMBOL_OK " 6 Minutes");
+    lv_label_set_text_fmt(lastSession_time_label, LV_SYMBOL_OK " %02d Min: %02d Sec",lastSession.gameTime/60,lastSession.gameTime%60);
 
-    lv_obj_t * lastSession_p_label = lv_label_create(lastSession_C);
-    lv_obj_align(lastSession_p_label, LV_ALIGN_LEFT_MID, -6,0);
+    lastSession_p_label = lv_label_create(lastSession_C);
+    lv_obj_align(lastSession_p_label, LV_ALIGN_LEFT_MID, -8,0);
     lv_obj_set_style_text_font(lastSession_p_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
-    lv_label_set_text(lastSession_p_label, LV_SYMBOL_OK " Avg. P: 2.8 kPa");
+    lv_label_set_text_fmt(lastSession_p_label, LV_SYMBOL_OK " Avg. P: %.2f cmH20",lastSession.avgPressure);
 
-    lv_obj_t * lastSession_score_label = lv_label_create(lastSession_C);
-    lv_obj_align(lastSession_score_label, LV_ALIGN_LEFT_MID, -6,10);
+    lastSession_score_label = lv_label_create(lastSession_C);
+    lv_obj_align(lastSession_score_label, LV_ALIGN_LEFT_MID, -8,15);
     lv_obj_set_style_text_font(lastSession_score_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
-    lv_label_set_text(lastSession_score_label, LV_SYMBOL_OK " Best Score: 845");
-      // 1. Write fxn to get lastest session JSON object
-      // 2. add values to date, total time spent, avg pressure, best score 
-
+    lv_label_set_text_fmt(lastSession_score_label, LV_SYMBOL_OK " Best Score: %04d", lastSession.score);
+    } 
+    else {
+      lv_obj_t * nolastSession_p_label = lv_label_create(lastSession_C);
+      lv_obj_align(nolastSession_p_label, LV_ALIGN_CENTER,0,0);
+      lv_obj_set_style_text_font(nolastSession_p_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
+      lv_label_set_text(nolastSession_p_label, "oh, you have not begin, yet!");
+    }
+     
     // Put a button to practice the excersise
-     lv_obj_t * bPlay = lv_button_create(home_screen);
+    lv_obj_t * bPlay = lv_button_create(home_screen);
     lv_obj_set_size(bPlay, 65, 70);
     lv_obj_set_style_bg_color(bPlay, lv_color_hex(0x27F271), 0);
     lv_obj_add_event_cb(
@@ -135,7 +166,7 @@ void create_home_screen(){
     lv_obj_set_style_text_align(bLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(bLabel, LV_SYMBOL_PLAY " \nPLAY");
 
-
+    
     // Battery Label
     lv_obj_t * label_battery = lv_label_create(home_screen);
     lv_obj_align(label_battery, LV_ALIGN_TOP_RIGHT, -60, 2);
@@ -156,4 +187,27 @@ void create_home_screen(){
 
 }
 
+
+
+
+void update_lastSessionDetails(){
+  // Create panel for Last Session details
+    bool success = getLatestSession(lastSession);
+    if(success){
+      lv_label_set_text_fmt(lastSession_time_label, LV_SYMBOL_OK " %02d Min: %02d Sec",lastSession.gameTime/60,lastSession.gameTime%60);
+      lv_label_set_text_fmt(lastSession_p_label, LV_SYMBOL_OK " Avg. P: %.2f cmH20",lastSession.avgPressure);
+      lv_label_set_text_fmt(lastSession_score_label, LV_SYMBOL_OK " Best Score: %04d", lastSession.score);
+    }
+
+    uint64_t totalSeconds = 0;
+    bool foundTime = getTotalGameTime(totalSeconds);
+    if(foundTime){
+      uint8_t practicedMin = totalSeconds / 60;
+      uint8_t perAchieved = (practicedMin * 100) / 10;
+      lv_arc_set_value(arc_1, perAchieved);
+      lv_label_set_text_fmt(label_4, "%2d %%",perAchieved);
+      lv_label_set_text_fmt(time_label, "%d / 10 \nMin",practicedMin);
+    }
+
+}
 

@@ -2,7 +2,8 @@
 
 float readPressure(uint16_t pin) {
   
-  int adc = analogRead(pin);
+  // int adc = analogRead(pin);
+  int adc = random(100,200);
   float voltage = (adc * 5 / 4095.0);
 
   // Converting the voltage into Pressure kPA
@@ -10,8 +11,8 @@ float readPressure(uint16_t pin) {
   
   kPa = abs(kPa);
 
-  // Converting to PSI unit; 1 kPa = 0.14503774 PSI
-  float PSI = kPa * 0.14503774;
+  // Converting to PSI unit; 1 kPa = 10.1972 cmH20
+  float cmH20 = kPa * 10.1972;
   
-  return PSI;
+  return cmH20;
 }

@@ -25,6 +25,7 @@ static void nav_event_cb(lv_event_t *e)
             break;
 
         case 1:
+            create_games_screen();
             lv_scr_load_anim(
                 games_screen,
                 LV_SCR_LOAD_ANIM_FADE_ON,
@@ -93,10 +94,18 @@ void create_navbar(lv_obj_t *parent)
         (void*)2);
 }
 
+void createGameStartMenu(){
+    create_games_screen();
+}
+
+void updateSessionDetails() {
+    // Call inside Home Page to update the sessions Details
+    update_lastSessionDetails();
+}
+
 void ui_init()
 {
     create_home_screen();
-    create_games_screen();
     create_settings_screen();
 
     lv_scr_load(home_screen);

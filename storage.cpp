@@ -60,31 +60,21 @@ static void * fs_open(lv_fs_drv_t * drv,
                       const char * path,
                       lv_fs_mode_t mode)
 {
-    digitalWrite(XPT2046_CS, HIGH);
-    Serial.println("===== fs_open called =====");
-    Serial.printf("path='%s'\n", path);
-    Serial.printf("mode=%d\n", mode);
-
     String fullPath;
-
     if(path[0] != '/')
         fullPath = "/" + String(path);
     else
         fullPath = String(path);
-
-    Serial.printf("SD path='%s'\n", fullPath.c_str());
     
 
     File *file = new File;
 
     if(mode & LV_FS_MODE_WR)
     {
-        Serial.println("Opening FILE_WRITE");
         *file = SD.open(fullPath.c_str(), FILE_WRITE);
     }
     else
     {
-        Serial.println("Opening FILE_READ");
         *file = SD.open(fullPath.c_str(), FILE_READ);
     }
 
@@ -94,13 +84,10 @@ static void * fs_open(lv_fs_drv_t * drv,
         delete file;
         return nullptr;
     }
-
-    Serial.println("SD.open SUCCESS");
-
     return file;
 }
-static lv_fs_res_t fs_close(lv_fs_drv_t * drv,
-                            void * file_p)
+
+static lv_fs_res_t fs_close(lv_fs_drv_t * drv, void * file_p)
 {
 
     (void)drv;

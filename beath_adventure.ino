@@ -145,7 +145,7 @@ void setup() {
 
 void loop() {
   
-  lv_task_handler();  // let the GUI do its work
+  lv_timer_handler();   // let the GUI do its work
   lv_tick_inc(5);     // tell LVGL how much time has passed
   delay(5);           // let this time pass
 }
