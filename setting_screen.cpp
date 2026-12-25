@@ -1,6 +1,44 @@
 #include <ui.h>
 
 #define labelY -80
+lv_obj_t * kb;
+lv_obj_t *userLabel;
+lv_obj_t *my_textarea;
+
+static void textarea_event_cb(lv_event_t *e)
+{
+    lv_obj_t *ta = lv_event_get_target_obj(e);
+
+    if(lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
+    {
+        const char *text = lv_textarea_get_text(ta);
+
+        lv_label_set_text(userLabel, text);
+    }
+}
+
+
+static void edit_name_cb(lv_event_t *e){
+
+     uint32_t id = (uint32_t)lv_event_get_user_data(e);
+
+     if(id==1){
+        // Show Keyboard button to add name of user
+        lv_obj_clear_flag(kb, LV_OBJ_FLAG_HIDDEN); // show
+        lv_obj_clear_flag(my_textarea,LV_OBJ_FLAG_HIDDEN);
+     }
+
+}
+
+static void my_keyboard_cb(lv_event_t * e) {
+    lv_event_code_t code = lv_event_get_code(e);
+    lv_obj_t *ta = lv_event_get_target_obj(e);
+    
+    if (code == LV_EVENT_CANCEL || code == LV_EVENT_READY) {
+        lv_obj_set_hidden(kb, true);
+        lv_obj_set_hidden(my_textarea, true);  
+    } 
+}
 
 void create_settings_screen(){
    static lv_style_t styleC_framed;
@@ -39,8 +77,7 @@ void create_settings_screen(){
         lv_obj_align(nameLabel,LV_ALIGN_LEFT_MID,0,labelY);
         lv_label_set_text(nameLabel, "Name: ");
     
-    lv_obj_t *userLabel = lv_label_create(userSettings_C);
-        lv_obj_set_style_text_font(userLabel, LV_FONT_DEFAULT_MONTSERRAT_12, LV_PART_MAIN);
+    userLabel = lv_label_create(userSettings_C);
         lv_obj_align(userLabel,LV_ALIGN_CENTER,0,labelY);
         lv_label_set_text(userLabel, "Kaushal ");
 
@@ -51,12 +88,9 @@ void create_settings_screen(){
     lv_obj_set_style_text_font(nameBLabel, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(nameBLabel, LV_SYMBOL_EDIT " ");
     lv_obj_align(nameBLabel,LV_ALIGN_CENTER,0,0);
+    lv_obj_add_event_cb(bName,edit_name_cb,LV_EVENT_CLICKED,(void*)1);
     
-    lv_obj_t * kb = lv_keyboard_create(settings_screen);
-    lv_obj_add_flag(kb, LV_OBJ_FLAG_HIDDEN);  // hide by default
-    lv_obj_set_size(kb, LV_HOR_RES, LV_VER_RES / 2);
-    lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_USER_1);
-    lv_keyboard_set_textarea(kb, userLabel);
+    
     
      // Label to name the screen
     lv_obj_t *ageLabel = lv_label_create(userSettings_C);
@@ -161,4 +195,27 @@ void create_settings_screen(){
     lv_obj_t * cancelLabel = lv_label_create(bCancel);
     lv_label_set_text(cancelLabel, "Cancel");
     lv_obj_align(cancelLabel,LV_ALIGN_CENTER,0,0);
+
+    my_textarea = lv_textarea_create(settings_screen);
+    
+    lv_obj_set_size(my_textarea, 280, 40);
+    lv_obj_align(my_textarea, LV_ALIGN_TOP_MID, 0, 40);
+     lv_obj_add_event_cb(
+        my_textarea,
+        textarea_event_cb,
+        LV_EVENT_VALUE_CHANGED,
+        NULL
+    );
+
+    kb = lv_keyboard_create(settings_screen);
+    lv_obj_add_event_cb(kb, my_keyboard_cb, LV_EVENT_READY, NULL); 
+    lv_obj_add_event_cb(kb, my_keyboard_cb, LV_EVENT_CANCEL, NULL); 
+    
+    lv_obj_set_size(kb, LV_HOR_RES, LV_VER_RES / 2);
+    lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_USER_1);
+    lv_keyboard_set_textarea(kb, my_textarea);
+
+    lv_obj_set_hidden(my_textarea, true); 
+    lv_obj_set_hidden(kb, true);  // hide by default
+    
 }
