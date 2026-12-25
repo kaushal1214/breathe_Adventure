@@ -12,17 +12,30 @@ lv_obj_t * lastSession_score_label;
 lv_obj_t * arc_1;
 lv_obj_t * label_4 ;
 lv_obj_t * time_label ;
+lv_obj_t * label_date;
+int64_t systemTime = CURRENT_TIME;
 
 static lv_subject_t * game_timeLeft;
 
 static void play_event_cb(lv_event_t *e) {
-  createGameStartMenu();
-  lv_scr_load_anim(
-                games_screen,
+
+  uint32_t id = (uint32_t)lv_event_get_user_data(e);
+  if(id==0){
+    createGameStartMenu();
+    lv_scr_load_anim(
+                  games_screen,
+                  LV_SCR_LOAD_ANIM_OVER_LEFT,
+                  100,
+                  0,
+                  false);
+  } else if(id==1){
+    lv_scr_load_anim(
+                settings_screen,
                 LV_SCR_LOAD_ANIM_OVER_LEFT,
-                100,
+                200,
                 0,
                 false);
+  }
 }
 
 void create_home_screen(){
@@ -82,6 +95,9 @@ void create_home_screen(){
     if(foundTime) {
       uint8_t practicedMin = totalSeconds/60;
 
+      if(practicedMin>10){
+        practicedMin = 10;
+      }
       arc_1 = lv_arc_create(todayGoal_C);
       lv_obj_align(arc_1, LV_ALIGN_LEFT_MID, -6,10);
       // Set background arc width
@@ -132,7 +148,7 @@ void create_home_screen(){
     lastSession_time_label = lv_label_create(lastSession_C);
     lv_obj_align(lastSession_time_label, LV_ALIGN_LEFT_MID, -8,-15);
     lv_obj_set_style_text_font(lastSession_time_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
-    lv_label_set_text_fmt(lastSession_time_label, LV_SYMBOL_OK " %02d Min: %02d Sec",lastSession.gameTime/60,lastSession.gameTime%60);
+    lv_label_set_text_fmt(lastSession_time_label, LV_SYMBOL_OK " %02d Minutes",lastSession.gameTime/60);
 
     lastSession_p_label = lv_label_create(lastSession_C);
     lv_obj_align(lastSession_p_label, LV_ALIGN_LEFT_MID, -8,0);
@@ -148,7 +164,7 @@ void create_home_screen(){
       lv_obj_t * nolastSession_p_label = lv_label_create(lastSession_C);
       lv_obj_align(nolastSession_p_label, LV_ALIGN_CENTER,0,0);
       lv_obj_set_style_text_font(nolastSession_p_label, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
-      lv_label_set_text(nolastSession_p_label, "oh, you have not begin, yet!");
+      lv_label_set_text(nolastSession_p_label, "No data to show!");
     }
      
     // Put a button to practice the excersise
@@ -178,10 +194,26 @@ void create_home_screen(){
     lv_label_set_text(label_batteryLevel, "92%");
 
     // Time and Date
-    lv_obj_t * label_date = lv_label_create(home_screen);
+    label_date = lv_label_create(home_screen);
     lv_obj_align(label_date, LV_ALIGN_TOP_RIGHT, -5, 3);
     lv_obj_set_style_text_font(label_date, LV_FONT_DEFAULT_MONTSERRAT_8, LV_PART_MAIN);
-    lv_label_set_text(label_date, "Wed, Dec 13\n10:24 AM");
+    lv_label_set_text(label_date, "03.02.2026\n13:20 PM");
+    lv_timer_create(update_system_time,1000,NULL);
+
+    // Settings Button
+    lv_obj_t * bSetting = lv_button_create(home_screen);
+    lv_obj_set_size(bSetting, 15, 15);
+    lv_obj_set_style_bg_color(bSetting, lv_color_hex(0x0EB4F1), 0);
+    lv_obj_align(bSetting, LV_ALIGN_TOP_RIGHT, -85, 3);
+    lv_obj_t * bSettingLabel = lv_label_create(bSetting);
+    lv_obj_set_style_text_font(bSettingLabel, LV_FONT_DEFAULT_MONTSERRAT_12, LV_PART_MAIN);
+    lv_obj_set_align(bSettingLabel, LV_ALIGN_CENTER);
+    lv_label_set_text(bSettingLabel, LV_SYMBOL_SETTINGS " ");
+    lv_obj_add_event_cb(
+        bSetting,
+        play_event_cb,
+        LV_EVENT_CLICKED,
+        (void*)1);
 
     // Put HSHL LOGO at the bottom with copywright at symbol  
 
@@ -194,7 +226,7 @@ void update_lastSessionDetails(){
   // Create panel for Last Session details
     bool success = getLatestSession(lastSession);
     if(success){
-      lv_label_set_text_fmt(lastSession_time_label, LV_SYMBOL_OK " %02d Min: %02d Sec",lastSession.gameTime/60,lastSession.gameTime%60);
+      lv_label_set_text_fmt(lastSession_time_label, LV_SYMBOL_OK " %02d Minutes",lastSession.gameTime/60);
       lv_label_set_text_fmt(lastSession_p_label, LV_SYMBOL_OK " Avg. P: %.2f cmH20",lastSession.avgPressure);
       lv_label_set_text_fmt(lastSession_score_label, LV_SYMBOL_OK " Best Score: %04d", lastSession.score);
     }
@@ -203,11 +235,23 @@ void update_lastSessionDetails(){
     bool foundTime = getTotalGameTime(totalSeconds);
     if(foundTime){
       uint8_t practicedMin = totalSeconds / 60;
-      uint8_t perAchieved = (practicedMin * 100) / 10;
-      lv_arc_set_value(arc_1, perAchieved);
-      lv_label_set_text_fmt(label_4, "%2d %%",perAchieved);
-      lv_label_set_text_fmt(time_label, "%d / 10 \nMin",practicedMin);
+      if(practicedMin <= 10) {
+        uint8_t perAchieved = (practicedMin * 100) / 10;
+        lv_arc_set_value(arc_1, perAchieved);
+        lv_label_set_text_fmt(label_4, "%2d %%",perAchieved);
+        lv_label_set_text_fmt(time_label, "%d / 10 \nMin",practicedMin);
+      }
     }
+
+}
+
+void update_system_time(lv_timer_t * time){
+  systemTime++;
+  time_t currentTime = (time_t)systemTime;
+  struct tm* ptr = localtime(&currentTime);
+  char buffer[27];
+  strftime(buffer, sizeof(buffer), "%d, %m %Y\n%H:%M %p",ptr);
+  lv_label_set_text_fmt(label_date, buffer);
 
 }
 
