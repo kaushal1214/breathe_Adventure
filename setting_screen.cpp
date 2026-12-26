@@ -1,18 +1,43 @@
 #include <ui.h>
 
 #define labelY -80
+#define B_PLUS 1
+#define B_MINUS 2
+
 lv_obj_t * kb;
 lv_obj_t *userLabel;
 lv_obj_t *my_textarea;
+lv_obj_t *userAgeLabel;
+
+uint8_t userAgeVariable = 28;
+
+static void event_cb(lv_event_t * e){
+    uint32_t id = (uint32_t)lv_event_get_user_data(e);
+
+    if(id==B_MINUS){
+        // Subtract the age here
+        
+        if(userAgeVariable>17){
+            userAgeVariable--;
+        }
+    } else if(id==B_PLUS){
+        // Add the image here
+
+        if(userAgeVariable<70){
+            userAgeVariable++;
+        }
+    }
+
+    lv_label_set_text_fmt(userAgeLabel, "%d",userAgeVariable);
+
+}
 
 static void textarea_event_cb(lv_event_t *e)
 {
     lv_obj_t *ta = lv_event_get_target_obj(e);
-
     if(lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
     {
         const char *text = lv_textarea_get_text(ta);
-
         lv_label_set_text(userLabel, text);
     }
 }
@@ -32,7 +57,6 @@ static void edit_name_cb(lv_event_t *e){
 
 static void my_keyboard_cb(lv_event_t * e) {
     lv_event_code_t code = lv_event_get_code(e);
-    lv_obj_t *ta = lv_event_get_target_obj(e);
     
     if (code == LV_EVENT_CANCEL || code == LV_EVENT_READY) {
         lv_obj_set_hidden(kb, true);
@@ -83,7 +107,7 @@ void create_settings_screen(){
 
     lv_obj_t *bName = lv_button_create(userSettings_C);
     lv_obj_set_size(bName, 15, 15);
-    lv_obj_align(bName, LV_ALIGN_CENTER,40,labelY);
+    lv_obj_align(bName, LV_ALIGN_CENTER,45,labelY);
     lv_obj_t * nameBLabel = lv_label_create(bName);
     lv_obj_set_style_text_font(nameBLabel, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(nameBLabel, LV_SYMBOL_EDIT " ");
@@ -103,15 +127,16 @@ void create_settings_screen(){
     lv_obj_t *bAgeMinus = lv_button_create(userSettings_C);
     lv_obj_set_size(bAgeMinus, 15, 15);
     lv_obj_align(bAgeMinus, LV_ALIGN_CENTER,-15,(labelY+25));
+    lv_obj_add_event_cb(bAgeMinus, event_cb, LV_EVENT_CLICKED, (void*)B_MINUS);
     lv_obj_t * ageMinusBLabel = lv_label_create(bAgeMinus);
     lv_obj_set_style_text_font(ageMinusBLabel, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(ageMinusBLabel, LV_SYMBOL_MINUS " ");
     lv_obj_align(ageMinusBLabel,LV_ALIGN_CENTER,0,0);
 
-    lv_obj_t *userAgeLabel = lv_label_create(userSettings_C);
+    userAgeLabel = lv_label_create(userSettings_C);
         lv_obj_set_style_text_font(userAgeLabel, LV_FONT_DEFAULT_MONTSERRAT_12, LV_PART_MAIN);
         lv_obj_align(userAgeLabel,LV_ALIGN_CENTER,5,(labelY+25));
-        lv_label_set_text(userAgeLabel, "28");
+        lv_label_set_text_fmt(userAgeLabel, "%d",userAgeVariable);
 
     lv_obj_t *bAgePlus = lv_button_create(userSettings_C);
     lv_obj_set_size(bAgePlus, 15, 15);
@@ -120,6 +145,7 @@ void create_settings_screen(){
     lv_obj_set_style_text_font(agePlusBLabel, LV_FONT_DEFAULT_MONTSERRAT_10, LV_PART_MAIN);
     lv_label_set_text(agePlusBLabel, LV_SYMBOL_PLUS " ");
     lv_obj_align(agePlusBLabel,LV_ALIGN_CENTER,0,0);
+    lv_obj_add_event_cb(bAgePlus, event_cb, LV_EVENT_CLICKED, (void*)B_PLUS);
     
 
      // Label to name the screen
