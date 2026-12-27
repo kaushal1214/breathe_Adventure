@@ -1,9 +1,9 @@
 #include "database.h"
 
-#include <lvgl.h>
-#include <ArduinoJson.h>
-
 #define GAME_SESSION_FILE "S:/game_sessions.json"
+#define USER_PROFILE_FILE "S:/userProfile.json"
+
+
 
 bool saveGameSession(const GameSession& session)
 {
@@ -459,6 +459,246 @@ bool getTotalGameTime(uint64_t &totalGameTime)
 
         totalGameTime += timeValue.as<uint32_t>();
     }
+
+    return true;
+}
+
+// To save user profile
+bool saveUserProfile(const UserProfile& profile)
+{
+    JsonDocument doc;
+
+    doc["name"] = profile.name;
+    doc["age"] = profile.age;
+    doc["gender"] = profile.gender;
+    doc["language"] = profile.language;
+    doc["difficulty"] = profile.difficulty;
+
+    String jsonData;
+    serializeJson(doc, jsonData);
+
+    lv_fs_file_t file;
+
+    lv_fs_res_t res = lv_fs_open(
+        &file,
+        USER_PROFILE_FILE,
+        LV_FS_MODE_WR
+    );
+
+    if (res != LV_FS_RES_OK)
+    {
+        Serial.println("Failed to open user profile file");
+        return false;
+    }
+
+    uint32_t bytesWritten = 0;
+
+    res = lv_fs_write(
+        &file,
+        jsonData.c_str(),
+        jsonData.length(),
+        &bytesWritten
+    );
+
+    lv_fs_res_t closeRes = lv_fs_close(&file);
+
+    if (res != LV_FS_RES_OK ||
+        bytesWritten != jsonData.length() ||
+        closeRes != LV_FS_RES_OK)
+    {
+        Serial.println("Failed to save user profile");
+        return false;
+    }
+
+    Serial.println("User profile saved successfully");
+
+    return true;
+}
+
+// To read user Profile
+bool getUserProfile( UserProfile& profile)
+{
+    lv_fs_file_t file;
+
+    lv_fs_res_t res = lv_fs_open(
+        &file,
+        USER_PROFILE_FILE,
+        LV_FS_MODE_RD
+    );
+
+    if (res != LV_FS_RES_OK)
+    {
+        Serial.println("Failed to open user profile");
+        return false;
+    }
+
+    // Determine file size
+    res = lv_fs_seek(&file, 0, LV_FS_SEEK_END);
+
+    uint32_t fileSize = 0;
+
+    if (res == LV_FS_RES_OK)
+        res = lv_fs_tell(&file, &fileSize);
+
+    if (res != LV_FS_RES_OK ||
+        fileSize == 0 ||
+        fileSize > 4096)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    res = lv_fs_seek(&file, 0, LV_FS_SEEK_SET);
+
+    if (res != LV_FS_RES_OK)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    char* buffer = (char*)malloc(fileSize + 1);
+
+    if (buffer == nullptr)
+    {
+        lv_fs_close(&file);
+        return false;
+    }
+
+    uint32_t totalRead = 0;
+
+    while (totalRead < fileSize)
+    {
+        uint32_t bytesRead = 0;
+
+        res = lv_fs_read(
+            &file,
+            buffer + totalRead,
+            fileSize - totalRead,
+            &bytesRead
+        );
+
+        if (res != LV_FS_RES_OK || bytesRead == 0)
+        {
+            free(buffer);
+            lv_fs_close(&file);
+            return false;
+        }
+
+        totalRead += bytesRead;
+    }
+
+    buffer[totalRead] = '\0';
+
+    lv_fs_close(&file);
+
+    JsonDocument doc;
+
+    DeserializationError error =
+        deserializeJson(doc, buffer, totalRead);
+
+    free(buffer);
+
+    if (error)
+    {
+        Serial.printf("JSON Error: %s\n", error.c_str());
+        return false;
+    }
+
+    if (!doc.is<JsonObject>())
+        return false;
+
+    UserProfile temp;
+
+    const char* name = doc["name"] | "";
+    strncpy(temp.name, name, sizeof(temp.name) - 1);
+    temp.name[sizeof(temp.name) - 1] = '\0';
+    temp.age = doc["age"] | 0;
+    temp.gender = doc["gender"] | 0;
+    temp.language = doc["language"] | 0;
+    temp.difficulty = doc["difficulty"] | 0;
+
+    profile = temp;
+
+    return true;
+}
+
+
+// To read the Language file
+
+bool loadLanguageFile(const char* filename, JsonDocument& languageDoc)
+{
+    lv_fs_file_t file;
+
+    lv_fs_res_t res = lv_fs_open(
+        &file,
+        filename,
+        LV_FS_MODE_RD
+    );
+
+    
+    if (res != LV_FS_RES_OK)
+        return false;
+
+    char buffer[4096];
+
+    uint32_t bytesRead = 0;
+    uint32_t totalRead = 0;
+
+    while (totalRead < sizeof(buffer) - 1)
+    {
+        res = lv_fs_read(
+            &file,
+            buffer + totalRead,
+            sizeof(buffer) - 1 - totalRead,
+            &bytesRead
+        );
+
+        if (res != LV_FS_RES_OK)
+        {
+            lv_fs_close(&file);
+            return false;
+        }
+
+        if (bytesRead == 0)
+            break;
+
+        totalRead += bytesRead;
+    }
+
+    // Reject files that exceed the buffer capacity
+    if (totalRead == sizeof(buffer) - 1)
+    {
+        char extra;
+        uint32_t extraRead = 0;
+
+        res = lv_fs_read(&file, &extra, 1, &extraRead);
+
+        if (res != LV_FS_RES_OK || extraRead != 0)
+        {
+            lv_fs_close(&file);
+            return false;
+        }
+    }
+
+    lv_fs_res_t closeRes = lv_fs_close(&file);
+
+    if (closeRes != LV_FS_RES_OK || totalRead == 0)
+        return false;
+
+    buffer[totalRead] = '\0';
+
+    JsonDocument tempDoc;
+
+    DeserializationError error =
+        deserializeJson(tempDoc, buffer, totalRead);
+
+    if (error || !tempDoc.is<JsonObject>())
+        return false;
+
+    languageDoc = std::move(tempDoc);
+    
+    const char* lable = languageDoc["setting"];
+    Serial.printf("Setting: %s\n", lable);
 
     return true;
 }
